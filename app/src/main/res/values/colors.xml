@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#111118</color>
+    <color name="accent">#C7B6FF</color>
+    <color name="pill_bg">#F21C1C22</color>
+    <color name="ic_launcher_background">#0F0F12</color>
+</resources>
