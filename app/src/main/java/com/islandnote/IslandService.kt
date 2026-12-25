@@ -124,7 +124,7 @@ class IslandService : Service() {
 
     private fun buildNotification(text: String): Notification {
         val pi = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
+            this, 0, Intent(this, MainActivity::class.java).putExtra("open_pinned", true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val (title, body) = lines(text)
@@ -189,7 +189,7 @@ class IslandService : Service() {
     /** 纯文本兜底通知：任何 ROM 都能正常显示的极简版本 */
     private fun buildPlainNotification(text: String): Notification {
         val pi = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
+            this, 0, Intent(this, MainActivity::class.java).putExtra("open_pinned", true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val (title, body) = lines(text)

@@ -20,6 +20,14 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.app.AlertDialog
+import android.graphics.drawable.GradientDrawable
+import android.widget.CheckBox
+import android.widget.HorizontalScrollView
+import android.widget.ScrollView
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.SeekBar
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Switch
@@ -45,7 +53,9 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
 
     /** 输入防抖：停止输入 800ms 后把新内容同步到常驻通知 / 灵动岛 */
+    private var handlerPending = false
     private val pushRunnable = Runnable {
+        handlerPending = false
         if (Prefs.enabled(this@MainActivity) && IslandService.isRunning) {
             try {
                 IslandService.start(this@MainActivity)
@@ -90,22 +100,24 @@ class MainActivity : Activity() {
             insert(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm ")) )
         }
         findViewById<View>(R.id.done).setOnClickListener {
-            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(noteEdit.windowToken, 0)
-            noteEdit.clearFocus()
+            keyboard(false)
+            if (book.checklist() && book.body().isNotBlank()) {
+                editingTasks = false
+                showEditor()
+            }
         }
-        noteEdit.setText(Prefs.text(this))
-        noteEdit.setSelection(noteEdit.length())
-        renderNote(noteEdit.text.toString())
+        bindNotebook()
+        if (savedInstanceState == null && intent.getBooleanExtra("open_pinned", false)) openPinned()
 
         noteEdit.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                val t = s?.toString() ?: ""
-                Prefs.setText(this@MainActivity, t)
+                if (loading) return
+                val t = s?.toString().orEmpty()
+                book.save(t)
                 renderNote(t)
-                handler.removeCallbacks(pushRunnable)
-                if (Prefs.enabled(this@MainActivity)) handler.postDelayed(pushRunnable, 800)
+                notifyChange()
             }
         })
 
@@ -121,7 +133,7 @@ class MainActivity : Activity() {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
                 return@setOnCheckedChangeListener
             }
-            Prefs.setEnabled(this, checked)
+            book.pin(checked)
             if (checked) {
                 try {
                     IslandService.start(this)
@@ -175,9 +187,7 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.date).text = java.time.LocalDate.now().format(
             java.time.format.DateTimeFormatter.ofPattern("M月d日  EEEE", java.util.Locale.CHINA)
         )
-        switchGuard = true
-        switchEnable.isChecked = Prefs.enabled(this)
-        switchGuard = false
+        refreshPin()
         // 已开启但服务被系统回收 → 回来时自动拉起（HyperOS 常杀后台）
         if (Prefs.enabled(this) && !IslandService.isRunning) {
             try {
@@ -186,6 +196,278 @@ class MainActivity : Activity() {
             }
         }
         updateStatus()
+    }
+
+    private lateinit var book: Notebook
+    private var loading = false
+    private val colors = intArrayOf(0xffe6dfff.toInt(), 0xffd0efdf.toInt(),
+        0xffd6eaff.toInt(), 0xffffdfe6.toInt(), 0xffffedc2.toInt(), 0xfffaf9f5.toInt())
+
+    private fun bindNotebook() {
+        book = Notebook(this)
+        findViewById<Switch>(R.id.history_enabled).apply {
+            isChecked = book.historyEnabled
+            setOnCheckedChangeListener { _, enabled -> book.historyEnabled = enabled }
+        }
+        findViewById<View>(R.id.create).setOnClickListener {
+            book.create()
+            displayNote()
+            keyboard(true)
+        }
+        findViewById<View>(R.id.library).setOnClickListener {
+            val ids = book.notes.toList()
+            val labels = ids.map { (if (it == book.pinned) "常驻 · " else "") + book.title(it) }
+            AlertDialog.Builder(this).setTitle("全部便签").setSingleChoiceItems(
+                labels.toTypedArray(), ids.indexOf(book.current)
+            ) { dialog, i ->
+                dialog.dismiss()
+                book.select(ids[i])
+                displayNote()
+            }.setNegativeButton("取消", null).show()
+        }
+        findViewById<View>(R.id.more).setOnClickListener { anchor ->
+            PopupMenu(this, anchor).apply {
+                menu.add("复制为新便签").setOnMenuItemClickListener {
+                    val text = book.body()
+                    val list = book.checklist()
+                    val color = book.color()
+                    val size = book.size()
+                    book.create()
+                    book.style(color, size)
+                    book.save(text, list, recordHistory = false)
+                    displayNote()
+                    true
+                }
+                menu.add("删除此便签").setOnMenuItemClickListener {
+                    AlertDialog.Builder(this@MainActivity).setTitle("删除此便签？")
+                        .setMessage((if (book.historyEnabled) "非空内容会保留在历史记录中。"
+                            else "历史记录已关闭，删除后无法恢复。") +
+                            if (book.isPinned) "同时将关闭常驻通知。" else "")
+                        .setNegativeButton("取消", null).setPositiveButton("删除") { _, _ ->
+                            val pinned = book.isPinned
+                            book.delete()
+                            if (pinned) IslandService.stop(this@MainActivity)
+                            displayNote()
+                        }.show()
+                    true
+                }
+                show()
+            }
+        }
+        findViewById<View>(R.id.history).setOnClickListener { showHistory() }
+        findViewById<View>(R.id.style_note).setOnClickListener { showStyle() }
+        findViewById<View>(R.id.tasks).setOnClickListener {
+            val list = !book.checklist()
+            book.save(book.body(), list, recordHistory = false)
+            displayNote()
+            if (list && book.body().isBlank()) keyboard(true)
+            notifyChange()
+        }
+        findViewById<View>(R.id.edit_tasks).setOnClickListener {
+            editingTasks = true
+            showEditor()
+            noteEdit.setSelection(noteEdit.length())
+            keyboard(true)
+        }
+        displayNote()
+    }
+
+    private fun keyboard(open: Boolean) {
+        val input = getSystemService(InputMethodManager::class.java)
+        if (open) {
+            noteEdit.requestFocus()
+            noteEdit.post { input.showSoftInput(noteEdit, 0) }
+        } else {
+            input.hideSoftInputFromWindow(noteEdit.windowToken, 0)
+            noteEdit.clearFocus()
+        }
+    }
+
+    private fun notifyChange() {
+        if (!book.isPinned) return
+        handler.removeCallbacks(pushRunnable)
+        if (book.checklist() && !editingTasks) pushRunnable.run()
+        else handlerPending = handler.postDelayed(pushRunnable, 800)
+    }
+
+    private var editingTasks = false
+
+    private fun displayNote() {
+        keyboard(false)
+        loading = true
+        noteEdit.setText(book.body())
+        noteEdit.setSelection(noteEdit.length())
+        loading = false
+        editingTasks = book.checklist() && book.body().isBlank()
+        showEditor()
+        refreshPin()
+        updateStatus()
+    }
+
+    private fun refreshPin() {
+        switchGuard = true
+        switchEnable.isChecked = book.isPinned
+        switchGuard = false
+    }
+
+    private fun showEditor() {
+        val list = book.checklist()
+        val rows = findViewById<LinearLayout>(R.id.task_rows)
+        val checkMode = list && !editingTasks
+        findViewById<View>(R.id.paper).background.mutate().setTint(colors[book.color()])
+        noteEdit.textSize = book.size().toFloat()
+        noteEdit.hint = if (list) "每行一项，点右下角 ✓ 完成" else "今天想记住什么？"
+        findViewById<TextView>(R.id.tasks).text = if (list) "☑ 清单" else "☐ 清单"
+        findViewById<TextView>(R.id.library).text = "全部便签 (" + book.notes.size + ") ▾"
+        rows.visibility = if (checkMode) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.edit_tasks).visibility = rows.visibility
+        noteEdit.visibility = if (checkMode) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.tools).visibility = noteEdit.visibility
+        rows.removeAllViews()
+        val raw = book.body()
+        if (checkMode) {
+            val lines = raw.lines().toMutableList()
+            lines.forEachIndexed { index, line ->
+                if (line.isBlank()) return@forEachIndexed
+                val box = CheckBox(rows.context).apply {
+                    text = line.removePrefix("☑ ").removePrefix("☐ ").removePrefix("• ")
+                    textSize = book.size().toFloat()
+                    minHeight = (48 * resources.displayMetrics.density).toInt()
+                    setPadding((8 * resources.displayMetrics.density).toInt(), 0, 0, 0)
+                    isChecked = line.startsWith("☑ ")
+                    isSaveEnabled = false
+                    fun decorate(done: Boolean) {
+                        paint.isStrikeThruText = done
+                        setTextColor(if (done) 0xff655d78.toInt() else 0xff231c38.toInt())
+                        invalidate()
+                    }
+                    decorate(isChecked)
+                    setOnCheckedChangeListener { _, done ->
+                        decorate(done)
+                        val old = lines[index].removePrefix("☑ ").removePrefix("☐ ")
+                        lines[index] = if (done) "☑ $old" else old
+                        val newText = lines.joinToString("\n")
+                        book.save(newText, true, recordHistory = false)
+                        loading = true
+                        noteEdit.setText(newText)
+                        loading = false
+                        renderNote(newText)
+                        notifyChange()
+                    }
+                }
+                rows.addView(box, LinearLayout.LayoutParams(-1, -2))
+            }
+        }
+        renderNote(raw)
+    }
+
+    private fun showHistory() {
+        val entries = book.history()
+        val items = (entries.length() - 1 downTo 0).map { entries.getJSONObject(it) }
+        val dialog = AlertDialog.Builder(this).setTitle(if (book.historyEnabled) "历史记录 · " + items.size + "/10" else "历史记录 · 已暂停").setNegativeButton("关闭", null)
+        if (items.isEmpty()) {
+            dialog.setMessage(if (book.historyEnabled) "每条便签 5 分钟内最多记录一次编辑前的内容。删除时单独保留，共保留最近 10 条。"
+                else "已暂停记录。可在「便签与通知设置」中重新开启。").show()
+            return
+        }
+        val format = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
+        val labels = items.map {
+            format.format(java.util.Date(it.getLong("time"))) +
+                (if (it.getBoolean("deleted")) " · 已删除" else " · 编辑前") +
+                "\n" + it.getString("body").trim().replace('\n', ' ').take(42)
+        }
+        dialog.setItems(labels.toTypedArray()) { _, index ->
+            val entry = items[index]
+            AlertDialog.Builder(this).setTitle("历史版本").setMessage(entry.getString("body"))
+                .setNegativeButton("取消", null).setPositiveButton("恢复为新便签") { _, _ ->
+                    book.create(entry)
+                    displayNote()
+                }.show()
+        }.setNeutralButton("清空历史") { _, _ ->
+            AlertDialog.Builder(this).setMessage("永久清空所有历史记录？现有便签会保留。")
+                .setNegativeButton("取消", null).setPositiveButton("清空") { _, _ -> book.clearHistory() }.show()
+        }.show()
+    }
+
+    private fun showStyle() {
+        val density = resources.displayMetrics.density
+        fun dp(n: Int) = (density * n).toInt()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(4))
+        }
+        var color = book.color()
+        val sample = TextView(this).apply {
+            text = book.title(book.current)
+            maxLines = 2
+            setPadding(dp(16), dp(18), dp(16), dp(18))
+            setTextColor(0xff231c38.toInt())
+        }
+        panel.addView(sample)
+        val palette = LinearLayout(this)
+        val strip = HorizontalScrollView(this)
+        strip.addView(palette)
+        panel.addView(strip)
+        val sizeLabel = TextView(this)
+        panel.addView(sizeLabel)
+        val slider = SeekBar(this).apply { max = 14; progress = book.size() - 14 }
+        panel.addView(slider)
+        fun preview() {
+            sample.background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(this@MainActivity.colors[color])
+            }
+            sample.textSize = (slider.progress + 14).toFloat()
+            sizeLabel.text = "字号   " + (slider.progress + 14) + " sp"
+            for (i in colors.indices) (palette.getChildAt(i) as TextView).text = if (i == color) "✓" else ""
+        }
+        val names = listOf("薰衣紫", "薄荷绿", "天空蓝", "樱花粉", "杏仁黄", "米白")
+        colors.forEachIndexed { i, tint ->
+            val dot = TextView(this).apply {
+                contentDescription = names[i]
+                gravity = android.view.Gravity.CENTER
+                textSize = 19f
+                setTextColor(0xff312945.toInt())
+                background = android.graphics.drawable.InsetDrawable(GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(tint)
+                }, dp(7))
+                isFocusable = true
+                setOnClickListener { color = i; preview() }
+            }
+            palette.addView(dot, LinearLayout.LayoutParams(dp(48), dp(48)))
+        }
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) = preview()
+            override fun onStartTrackingTouch(bar: SeekBar) {}
+            override fun onStopTrackingTouch(bar: SeekBar) {}
+        })
+        preview()
+        AlertDialog.Builder(this).setTitle("便签样式").setView(ScrollView(this).apply { addView(panel) })
+            .setNegativeButton("取消", null).setPositiveButton("应用") { _, _ ->
+                book.style(color, slider.progress + 14)
+                showEditor()
+            }.show()
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(pushRunnable)
+        if (handlerPending) pushRunnable.run()
+        super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("open_pinned", false)) openPinned()
+    }
+
+    private fun openPinned() {
+        book.pinned?.let {
+            if (it != book.current) {
+                book.select(it)
+                displayNote()
+            }
+        }
     }
 
     private fun insert(value: String) {
@@ -199,7 +481,8 @@ class MainActivity : Activity() {
 
     private fun renderNote(value: String) {
         noteCount.text = "${value.codePointCount(0, value.length)} 字"
-        val text = value.trim()
+        val text = book.payload(value).trim()
+        if (book.checklist() && text.isNotEmpty()) noteCount.text = text.substringBefore('\n').substringAfterLast(' ') + " 完成"
         findViewById<TextView>(R.id.preview_title).text =
             text.substringBefore('\n').trim().ifBlank { "灵动便签" }
         val body = text.substringAfter('\n', "").trim()
@@ -214,7 +497,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.details).visibility = if (open) View.VISIBLE else View.GONE
         findViewById<View>(R.id.arrow).rotation = if (open) 180f else 0f
         findViewById<View>(R.id.expand).contentDescription =
-            if (open) "收起通知与后台设置" else "展开通知与后台设置"
+            if (open) "收起便签与通知设置" else "展开便签与通知设置"
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -233,6 +516,7 @@ class MainActivity : Activity() {
                 "首次开启需允许通知"
             blocked -> "系统通知已关闭，请在下方设置中允许"
             !enabled -> "开启后，在通知栏查看便签"
+            !book.isPinned -> "其他便签已常驻，开启后替换"
             else -> "已开启 · 编辑后自动更新"
         }
         val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager

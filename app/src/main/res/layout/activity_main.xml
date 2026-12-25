@@ -10,18 +10,53 @@
             <ImageView android:layout_width="92dp" android:layout_height="76dp" android:importantForAccessibility="no" android:src="@drawable/memo"/>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="18dp" android:background="@drawable/bg_paper" android:paddingHorizontal="18dp" android:paddingTop="18dp" android:paddingBottom="6dp" android:theme="@style/PaperTheme">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/library" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="48dp" android:gravity="center" android:paddingHorizontal="6dp"
+                android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                android:text="全部便签 ▾" android:textSize="14sp" android:textColor="#D2C2FF" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+            <TextView android:id="@+id/create" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="48dp" android:gravity="center" android:paddingHorizontal="6dp"
+                android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                android:text="＋ 新建" android:textSize="14sp" android:textColor="#D2C2FF" />
+            <TextView android:id="@+id/history" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="48dp" android:gravity="center" android:paddingHorizontal="6dp"
+                android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                android:text="历史" android:textSize="14sp" android:textColor="#D2C2FF" />
+            <TextView android:id="@+id/more" android:layout_width="48dp" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="48dp" android:gravity="center" android:paddingHorizontal="6dp"
+                android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                android:text="•••" android:textSize="14sp" android:textColor="#D2C2FF" android:contentDescription="更多操作"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/paper" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="6dp" android:background="@drawable/bg_paper" android:paddingHorizontal="18dp" android:paddingTop="4dp" android:paddingBottom="6dp" android:theme="@style/PaperTheme">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"  android:text="我的便签" android:textColor="#51417C" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tasks" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="48dp" android:gravity="center" android:paddingHorizontal="6dp"
+                android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                android:text="☐ 清单" android:textSize="14sp" android:textColor="#493D72" />
+                <TextView android:id="@+id/style_note" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="48dp" android:gravity="center" android:paddingHorizontal="6dp"
+                android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                android:text="样式" android:textSize="14sp" android:textColor="#493D72" />
+                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/note_count"  android:textColor="#625782" android:textSize="13sp"  />
             </LinearLayout>
-            <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/note_edit"
+            <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/note_edit" android:saveEnabled="false"
                 android:background="@null" android:paddingVertical="14dp" android:paddingHorizontal="0dp"
                 android:gravity="top|start" android:minHeight="182dp"
                 android:hint="今天想记住什么？" android:inputType="textMultiLine|textCapSentences"
                 android:lineSpacingExtra="5dp" android:textColor="#231C38" android:textColorHint="#6C6088" android:textSize="19sp"/>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#CFC4F0"/>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <LinearLayout android:id="@+id/task_rows" android:orientation="vertical" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="152dp" android:visibility="gone"/>
+            <TextView android:id="@+id/edit_tasks" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="48dp" android:gravity="center" android:paddingHorizontal="6dp"
+                android:background="?android:attr/selectableItemBackground" android:focusable="true"
+                android:text="＋ 添加或编辑待办" android:textSize="14sp" android:textColor="#493D72" android:visibility="gone"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#20493D72"/>
+            <LinearLayout android:id="@+id/tools" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
                 <ImageButton android:id="@+id/list" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/ic_list" android:contentDescription="插入列表项" android:background="?android:attr/selectableItemBackgroundBorderless"/>
                 <ImageButton android:id="@+id/clock" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/ic_clock" android:contentDescription="插入当前时间" android:background="?android:attr/selectableItemBackgroundBorderless"/>
                 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"  android:text="自动保存" android:textColor="#625782" android:textSize="12sp" android:gravity="end" />
@@ -32,10 +67,10 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:background="@drawable/bg_panel" android:padding="16dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:text="常驻通知栏" android:textColor="#F6F4FD" android:textSize="17sp" android:textStyle="bold" android:labelFor="@id/switch_enable" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:text="常驻此便签" android:textColor="#F6F4FD" android:textSize="17sp" android:textStyle="bold" android:labelFor="@id/switch_enable" />
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/text_status"  android:textColor="#B6B3C7" android:textSize="13sp" android:layout_marginTop="4dp" />
                 </LinearLayout>
-                <Switch android:id="@+id/switch_enable" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="52dp"/>
+                <Switch android:id="@+id/switch_enable" android:saveEnabled="false" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="52dp"/>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="14dp" android:background="@drawable/bg_preview" android:padding="14dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"  android:text="通知预览" android:textColor="#C7B6FF" android:textSize="13sp" android:drawableStart="@drawable/ic_note" android:drawablePadding="7dp" android:gravity="center_vertical" />
@@ -46,10 +81,17 @@
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:background="@drawable/bg_panel">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:id="@+id/expand" android:focusable="true" android:background="?android:attr/selectableItemBackground" android:paddingHorizontal="18dp" android:minHeight="60dp">
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"  android:text="通知与后台设置" android:textColor="#F6F4FD" android:textSize="16sp"  />
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"  android:text="便签与通知设置" android:textColor="#F6F4FD" android:textSize="16sp"  />
                 <ImageView android:id="@+id/arrow" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_down" android:importantForAccessibility="no"/>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/details" android:visibility="gone" android:paddingHorizontal="6dp" android:paddingBottom="10dp">
+                <Switch android:id="@+id/history_enabled" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp" android:saveEnabled="false"
+                    android:paddingHorizontal="14dp" android:text="保留历史记录" android:textSize="15sp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:paddingHorizontal="14dp" android:paddingBottom="10dp" android:textSize="13sp"
+                    android:textColor="#BBB8CB" android:lineSpacingExtra="3dp"
+                    android:text="每条便签 5 分钟内最多记录一次，删除时另存。共保留最近 10 条。关闭后只自动保存正文，不新增历史。"/>
                 <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btn_notif_settings" style="@style/IslandButton" android:text="通知设置"/>
                 <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btn_battery" style="@style/IslandButton" android:text="电池优化"/>
                 <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/btn_autostart" style="@style/IslandButton" android:text="允许自启动"/>
