@@ -57,12 +57,12 @@ object XiaomiIsland {
      * 构建 miui.focus.param 岛参数（OS3 超级岛）。尽力按官方规范，具体字段以小米
      * 《超级岛模板库》为准，未获白名单前系统不会解析此参数。
      */
-    fun islandParam(total: String, top: List<Pair<String, String>>): String {
+    fun islandParam(total: String, top: List<Pair<String, String>>, label:String="便签"): String {
         val bigArea = JSONObject()
         val textInfo = JSONObject()
-            .put("frontTitle", "今日")
+            .put("frontTitle", label)
             .put("title", total)
-            .put("content", "使用时长")
+            .put("content", "灵动便签")
             .put("useHighLight", true)
         bigArea.put("imageTextInfoLeft", JSONObject().put("type", 1).put("textInfo", textInfo))
 
@@ -70,12 +70,12 @@ object XiaomiIsland {
             .put("islandProperty", 1)
             .put("bigIslandArea", bigArea)
             .put("smallIslandArea", JSONObject().put("type", 1).put("textInfo",
-                JSONObject().put("title", total).put("content", "使用时长")))
+                JSONObject().put("title", total).put("content", "灵动便签")))
 
         val topText = top.take(2).joinToString("  ") { "${it.first} ${it.second}" }
         val baseInfo = JSONObject()
-            .put("title", "今日使用时长")
-            .put("content", if (topText.isBlank()) "共 $total" else topText)
+            .put("title", total)
+            .put("content", if (topText.isBlank()) "灵动便签" else topText)
             .put("colorTitle", "#6ECBFF")
             .put("type", 2)
 
@@ -84,8 +84,8 @@ object XiaomiIsland {
             .put("business", "screen_time")
             .put("enableFloat", false)
             .put("updatable", true)
-            .put("ticker", "今日使用时长 $total")
-            .put("aodTitle", "今日使用时长 $total")
+            .put("ticker", "$total")
+            .put("aodTitle", "$total")
             .put("param_island", paramIsland)
             .put("baseInfo", baseInfo)
 

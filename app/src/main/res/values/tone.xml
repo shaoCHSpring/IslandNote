@@ -1,0 +1,10 @@
+<resources>
+<style name="MintTone"><item name="android:colorAccent">@color/brand0</item><item name="android:colorControlActivated">@color/brand0</item><item name="selectedSurface">@color/tint0</item></style>
+<color name="brand0">#087564</color><color name="tint0">#CBF3E5</color>
+<style name="RoseTone"><item name="android:colorAccent">@color/brand1</item><item name="android:colorControlActivated">@color/brand1</item><item name="selectedSurface">@color/tint1</item></style>
+<color name="brand1">#AC3864</color><color name="tint1">#FFE0ED</color>
+<style name="OceanTone"><item name="android:colorAccent">@color/brand2</item><item name="android:colorControlActivated">@color/brand2</item><item name="selectedSurface">@color/tint2</item></style>
+<color name="brand2">#245DB2</color><color name="tint2">#DAE9FF</color>
+<style name="AmberTone"><item name="android:colorAccent">@color/brand3</item><item name="android:colorControlActivated">@color/brand3</item><item name="selectedSurface">@color/tint3</item></style>
+<color name="brand3">#9B4A10</color><color name="tint3">#FFE6CC</color>
+</resources>

@@ -62,7 +62,7 @@ class WatchdogReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (!Prefs.enabled(context)) return
+        if (!PinPlan.check(context)) return IslandService.stop(context)
         // 精确闹钟模式：先排下一次，再检查
         schedule(context)
         if (IslandService.isRunning) return

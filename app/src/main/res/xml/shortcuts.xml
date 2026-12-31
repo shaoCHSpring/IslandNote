@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+<shortcut android:shortcutId="memo0" android:shortcutShortLabel="@string/shortcut0" android:icon="@drawable/ic_note">
+<intent android:action="com.islandnote.NEW" android:targetPackage="com.islandnote" android:targetClass="com.islandnote.MainActivity"/>
+</shortcut>
+<shortcut android:shortcutId="memo1" android:shortcutShortLabel="@string/shortcut1" android:icon="@drawable/ic_home_check">
+<intent android:action="com.islandnote.LIST" android:targetPackage="com.islandnote" android:targetClass="com.islandnote.MainActivity"/>
+</shortcut>
+<shortcut android:shortcutId="memo2" android:shortcutShortLabel="@string/shortcut2" android:icon="@drawable/ic_list">
+<intent android:action="com.islandnote.TEMPLATE" android:targetPackage="com.islandnote" android:targetClass="com.islandnote.MainActivity"/>
+</shortcut>
+</shortcuts>

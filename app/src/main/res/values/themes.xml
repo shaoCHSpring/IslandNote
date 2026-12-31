@@ -1,14 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.IslandTime" parent="android:Theme.Material.NoActionBar">
+    <style name="HomeAction">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginHorizontal">4dp</item>
+        <item name="android:minHeight">76dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingVertical">10dp</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:background">@drawable/home_action</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="Theme.IslandTime" parent="IslandBase"><item name="selectedSurface">@color/tinted</item>
+        <item name="android:popupMenuStyle">@style/NotePopup</item>
+        <item name="android:alertDialogTheme">@style/NoteDialog</item>
+        <item name="android:datePickerDialogTheme">@style/NoteDialog</item>
+        <item name="android:timePickerDialogTheme">@style/NoteDialog</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#A0A0AB</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorControlActivated">@color/accent</item>
-        <item name="android:colorControlNormal">#A0A0AB</item>
+        <item name="android:colorControlNormal">@color/muted</item>
+    </style>
+
+    <style name="NotePopup" parent="android:Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@drawable/popup_panel</item>
+    </style>
+    <style name="QuickTheme" parent="Theme.IslandTime">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
     </style>
 
     <style name="PaperTheme" parent="android:Theme.Material.Light.NoActionBar">
@@ -20,9 +48,15 @@
         <item name="android:background">?android:attr/selectableItemBackground</item>
         <item name="android:gravity">start|center_vertical</item>
         <item name="android:minHeight">50dp</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">@color/ink</item>
         <item name="android:paddingLeft">14dp</item>
         <item name="android:paddingRight">14dp</item>
         <item name="android:stateListAnimator">@null</item>
+    </style>
+    <attr name="selectedSurface" format="color"/>
+    <style name="DynamicPalette">
+        <item name="android:colorAccent">@color/system_accent</item>
+        <item name="android:colorControlActivated">@color/system_accent</item>
+        <item name="selectedSurface">@color/system_tint</item>
     </style>
 </resources>

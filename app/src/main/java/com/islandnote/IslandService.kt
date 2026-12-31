@@ -20,9 +20,9 @@ import android.widget.RemoteViews
  * 灵动便签常驻服务。
  *
  * 低功耗设计（比"灵动时长"更省电）：
- *  - 内容只在用户编辑文字时变化，服务不做任何定时刷新，没有 TIME_TICK 监听；
- *  - 唯一的心跳是 15 分钟一次的看门狗闹钟（唤醒 CPU <50ms，一天约 96 次）；
- *  - 熄屏后完全不活动；文字来自本地 SharedPreferences，无需任何联网或权限数据。
+ *  - 分段展示按便签开启，锁屏或熄屏时跳过通知更新；
+ *  - 定时刷新重要事项和倒计时状态；
+ *  - 文字来自本地 SharedPreferences，无需任何联网或权限数据。
  */
 class IslandService : Service() {
 
@@ -35,11 +35,13 @@ class IslandService : Service() {
         var isRunning = false
 
         fun start(ctx: Context) {
+            if (!PinPlan.check(ctx)) return stop(ctx)
             val i = Intent(ctx, IslandService::class.java)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
         }
 
         fun stop(ctx: Context) {
+            if (!Prefs.enabled(ctx)) PinPlan.cancel(ctx)
             WatchdogReceiver.cancel(ctx)
             ctx.stopService(Intent(ctx, IslandService::class.java))
         }
@@ -47,6 +49,34 @@ class IslandService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private val handler=android.os.Handler(android.os.Looper.getMainLooper())
+    private var deadline=0L
+    private var percent=-1
+    private fun gauge():String{
+        val n=(percent/20).coerceIn(0,5)
+        return "▰".repeat(n)+"▱".repeat(5-n)+" $percent%"
+    }
+    private fun prepare(b:Notebook){
+        handler.removeCallbacksAndMessages(null)
+        deadline=Deadlines.time(this,b.current)
+        val now=System.currentTimeMillis()
+        percent=-1
+        val db=store()
+        val begin=db.getLong("start."+b.current,0)
+        if(deadline>now && db.getBoolean("progressBar",true)){
+            if(begin<=0 || begin>now)db.edit().putLong("start."+b.current,now).apply()
+            val duration=deadline-(if(begin<=0 || begin>now)now else begin)
+            percent=(((deadline-now)*100.0/duration).toInt()).coerceIn(1,100)
+            handler.postDelayed({Timers.refreshNote(this)}, (duration/100).coerceIn(5000,900000))
+        }
+        val edge=db.getLong("rotationAt",0)
+        if(edge>now && db.getInt("rotateMinutes",0)>0 && !db.getBoolean("scenes",false) && db.getLong("expire",0)==0L)
+            handler.postDelayed({Timers.refreshNote(this)},edge-now+100)
+        listOf(deadline,Reminders.time(this,b.current),store().getLong("later."+b.current,0L))
+            .flatMap{listOf(it-3600000,it)}.filter{it>now}.minOrNull()?.let{
+                handler.postDelayed({Timers.refreshNote(this)},it-now+50)
+            }
+    }
     override fun onCreate() {
         super.onCreate()
         isRunning = true
@@ -55,7 +85,7 @@ class IslandService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!Prefs.enabled(this)) {
+        if (!PinPlan.check(this)) {
             WatchdogReceiver.cancel(this)
             stopSelf()
             return START_NOT_STICKY
@@ -65,7 +95,8 @@ class IslandService : Service() {
         } catch (_: Exception) {
         }
         val text = try {
-            Prefs.text(this)
+            val book = Notebook(this)
+            book.pinned?.takeIf { book.targetPinned(it) }?.let { prepare(book); book.notificationText() } ?: Prefs.text(this)
         } catch (_: Exception) {
             ""
         }
@@ -84,6 +115,7 @@ class IslandService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         isRunning = false
         super.onDestroy()
     }
@@ -92,11 +124,7 @@ class IslandService : Service() {
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 val nm = getSystemService(NotificationManager::class.java)
-                // 渠道重要级一旦创建，应用只能降不能升；低级别会沉到「其他通知」栏目。
-                val existing = nm.getNotificationChannel(CHANNEL_ID)
-                if (existing != null && existing.importance < NotificationManager.IMPORTANCE_DEFAULT) {
-                    nm.deleteNotificationChannel(CHANNEL_ID)
-                }
+                // Preserve user choices for notification visibility and channel importance.
                 val ch = NotificationChannel(
                     CHANNEL_ID, "灵动便签", NotificationManager.IMPORTANCE_DEFAULT
                 )
@@ -105,7 +133,7 @@ class IslandService : Service() {
                 ch.enableLights(false)
                 ch.enableVibration(false)
                 ch.setSound(null, null)
-                ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                ch.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 nm.createNotificationChannel(ch)
             }
         } catch (_: Exception) {
@@ -129,7 +157,7 @@ class IslandService : Service() {
         )
         val (title, body) = lines(text)
         val b = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(PinPlan.icon(this)).setVisibility(PinPlan.visibility(this))
             .setOngoing(true)
             .setContentIntent(pi)
             .setCategory(Notification.CATEGORY_SERVICE)
@@ -139,6 +167,8 @@ class IslandService : Service() {
             // Android 16 起：用系统标准样式并请求提升为状态栏「灵动岛」chip。
             // 自定义 RemoteViews 会被系统排除、无法提升，所以这里放弃自绘胶囊。
             buildLiveUpdate(b, title, body)
+        } else if(percent>=0){
+            b.setContentTitle(title).setContentText(body)
         } else {
             b.setContentTitle(if (title.isBlank()) "灵动便签" else title)
                 .setContentText(if (body.isBlank()) "点击展开查看便签全文" else body)
@@ -148,8 +178,11 @@ class IslandService : Service() {
         if (Build.VERSION.SDK_INT >= 31) {
             b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
+        b.setOnlyAlertOnce(true)
+        if(deadline>System.currentTimeMillis()) b.setWhen(deadline).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+        if(percent>=0)b.setProgress(100,percent,false)
         attachXiaomiIsland(b, title, body)
-        return b.build()
+        return b.noteActions(this).build()
     }
 
     /**
@@ -160,14 +193,21 @@ class IslandService : Service() {
         b.setContentTitle(if (title.isBlank()) "灵动便签" else title)
             .setContentText(if (body.isBlank()) "点击查看便签" else body)
         try {
+            if(PinPlan.style(this)==3 || store().getBoolean("secret",false)) return
             b.extras.putBoolean("android.requestPromotedOngoing", true)
+            val note = Notebook(this)
+            val id = note.pinned
+            if (id != null && note.targetPinned(id)) {
+                val chip = if(percent>=0 && PinPlan.style(this)!=1)"$percent%" else PinPlan.chip(this,note)
+                if (chip.isNotBlank()) b.javaClass.getMethod("setShortCriticalText", String::class.java).invoke(b, chip)
+            }
         } catch (_: Exception) {
         }
     }
 
     /** 澎湃 OS3「超级岛」接入：设备支持且已获白名单时，把岛参数挂到通知上 */
     private fun attachXiaomiIsland(b: Notification.Builder, title: String, body: String) {
-        if (!XiaomiIsland.shouldShowIsland(this)) return
+        if (PinPlan.style(this)==3 || store().getBoolean("secret",false) || !XiaomiIsland.shouldShowIsland(this)) return
         try {
             val top = body.lineSequence()
                 .map { it.trim() }
@@ -178,7 +218,11 @@ class IslandService : Service() {
             val extras = Bundle().apply {
                 putString(
                     "miui.focus.param",
-                    XiaomiIsland.islandParam(title.ifBlank { "灵动便签" }, top)
+                    XiaomiIsland.islandParam(if(percent>=0 && PinPlan.style(this@IslandService)!=1)gauge() else when(PinPlan.style(this@IslandService)){
+                        1 -> "灵动便签"
+                        2 -> Notebook(this@IslandService).let { n -> n.pinned?.let { n.targetPinned(it) }; PinPlan.chip(this@IslandService,n).ifBlank { title } }
+                        else -> title.ifBlank { "灵动便签" }
+                    }, if(PinPlan.style(this@IslandService)==1) emptyList() else top)
                 )
             }
             b.addExtras(extras)
@@ -194,12 +238,13 @@ class IslandService : Service() {
         )
         val (title, body) = lines(text)
         return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(PinPlan.icon(this)).setVisibility(PinPlan.visibility(this))
             .setOngoing(true)
             .setContentIntent(pi)
             .setContentTitle(if (title.isBlank()) "灵动便签" else title)
             .setContentText(if (body.isBlank()) "点击查看便签" else body)
             .setShowWhen(false)
+            .noteActions(this)
             .build()
     }
 

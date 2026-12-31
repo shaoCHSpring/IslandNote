@@ -13,8 +13,8 @@ android {
         applicationId = "com.islandnote"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 15
+        versionName = "2.1"
     }
 
     buildTypes {
@@ -40,5 +40,6 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.20")
 }

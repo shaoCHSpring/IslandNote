@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/card_root" android:orientation="vertical" android:padding="16dp" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_lilac">
+<TextView android:id="@+id/card_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:textStyle="bold" android:maxLines="1" android:text="灵动便签" android:textColor="#584096" android:textSize="14sp"/>
+<TextView android:id="@+id/card_body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="17sp" android:textColor="#262335"/>
+<TextView android:id="@+id/widget_line0" android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+<TextView android:id="@+id/widget_line1" android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+<TextView android:id="@+id/widget_line2" android:layout_width="match_parent" android:layout_height="32dp" android:gravity="center_vertical" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+</LinearLayout>

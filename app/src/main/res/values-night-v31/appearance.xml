@@ -1,0 +1,4 @@
+<resources>
+    <color name="system_accent">@android:color/system_accent1_200</color>
+    <color name="system_tint">@android:color/system_accent1_800</color>
+</resources>

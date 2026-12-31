@@ -1,8 +1,8 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true">
-        <shape><solid android:color="#3C315B"/><corners android:radius="24dp"/></shape>
+        <shape><solid android:color="?attr/selectedSurface"/><corners android:radius="24dp"/></shape>
     </item>
     <item>
-        <shape><solid android:color="#292933"/><corners android:radius="24dp"/></shape>
+        <shape><solid android:color="@color/chip"/><corners android:radius="24dp"/></shape>
     </item>
 </selector>

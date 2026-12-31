@@ -1,0 +1,17 @@
+<resources>
+    <color name="bg">#111118</color>
+    <color name="accent">#C7B6FF</color>
+    <color name="ink">#F6F4FD</color>
+    <color name="muted">#BDBACE</color>
+    <color name="panel">#23232D</color>
+    <color name="inner">#15151C</color>
+    <color name="chip">#292933</color>
+    <color name="onAccent">#241944</color>
+    <color name="tinted">#493D70</color>
+    <style name="IslandBase" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <color name="system_accent">@color/accent</color>
+    <color name="system_tint">@color/tinted</color>
+</resources>
